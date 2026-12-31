@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Coral Cove Dash</title>
+<style>
+:root{--ink:#073b59;--cream:#fff0bd;--gold:#ffd34f;--aqua:#23c8d5;--deep:#063b68}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#063b68;font-family:Trebuchet MS,Arial,sans-serif;color:white}
+button{font:900 15px Trebuchet MS,Arial,sans-serif;letter-spacing:.4px;color:#5a3219;background:linear-gradient(#ffe58a,#e9a947);border:3px solid #9a5a2c;border-radius:15px;padding:12px 18px;box-shadow:0 5px 0 #653c27,0 8px 15px #001e3880;cursor:pointer}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #653c27}
+button:disabled{opacity:.55;cursor:not-allowed}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:18px;background:linear-gradient(#003d6680,#002a4ecc);z-index:5}
+.screen.active{display:flex}
+.panel{width:min(560px,94vw);max-height:92vh;overflow:auto;text-align:center;padding:22px 20px 24px;border:5px solid #fff1b4;border-radius:28px;background:linear-gradient(155deg,#0c9bb7f2,#07547ef5 65%,#083c66f5);box-shadow:0 15px 40px #001d3b99,inset 0 0 0 3px #ffffff38}
+.logo{font-size:clamp(35px,8vw,66px);line-height:.9;margin:0;color:#fff36c;text-shadow:4px 5px 0 #a34c24,7px 8px 0 #073b59;letter-spacing:2px}
+.sublogo{font-size:clamp(16px,3vw,23px);font-weight:1000;letter-spacing:7px;margin:12px 0 17px;color:#d6fbff;text-shadow:2px 2px #06405c}
+.tag{font-weight:900;color:#fff2bd;margin:8px 0 18px}
+.menuButtons{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:410px;margin:20px auto}
+.menuButtons button:first-child{grid-column:1/-1;font-size:20px;padding:16px}
+.coins{display:inline-block;background:#053c61;border:2px solid #ffdb63;border-radius:30px;padding:8px 17px;font-weight:1000;color:#ffe16a}
+.small{font-size:13px;color:#d7f5ff;line-height:1.45}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin:16px 0}
+.card{background:#ffffff18;border:2px solid #b8f7ff66;border-radius:17px;padding:12px}
+.card .emoji{font-size:42px}
+.card h3{margin:5px 0;color:#fff3a8}
+.card p{font-size:12px;min-height:30px;color:#e4faff}
+.card button{width:100%;padding:9px 6px;font-size:12px}
+#hud{position:fixed;z-index:3;top:12px;left:12px;right:12px;display:none;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.hudBox{background:#003b60cc;border:2px solid #c9f8ff;border-radius:14px;padding:8px 12px;font-weight:1000;text-shadow:1px 2px #00243a}
+#pauseBtn{pointer-events:auto;padding:8px 13px}
+#touchControls{position:fixed;z-index:4;left:0;right:0;bottom:15px;display:none;justify-content:space-between;gap:8px;padding:0 12px;pointer-events:none}
+#touchControls button{pointer-events:auto;min-width:65px;padding:12px 13px;background:linear-gradient(#ffeeb0,#efb75a)}
+#toast{position:fixed;z-index:8;top:20%;left:50%;transform:translateX(-50%);font-size:clamp(25px,6vw,48px);font-weight:1000;color:#fff36c;text-shadow:3px 4px #753f20;display:none;pointer-events:none}
+@media(max-width:520px){.panel{padding:17px 13px}.menuButtons{gap:11px}.menuButtons button{font-size:12px;padding:10px 8px}#touchControls button{min-width:58px;font-size:12px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div class="hudBox">⭐ <span id="score">0</span><br>🪙 <span id="runCoins">0</span></div>
+  <div class="hudBox" id="distance">DISTANCE 0 m</div>
+  <button id="pauseBtn">Ⅱ</button>
+</div>
+<div id="touchControls">
+  <button data-act="left">◀</button><button data-act="jump">▲ JUMP</button><button data-act="slide">▼ SLIDE</button><button data-act="right">▶</button>
+</div>
+<div id="toast">READY?</div>
+
+<section id="home" class="screen active">
+ <div class="panel">
+  <h1 class="logo">CORAL COVE</h1><div class="sublogo">DASH!</div>
+  <div class="coins">🪙 <span id="bank">0</span> COINS</div>
+  <p class="tag">A bright, bubbly underwater escape!</p>
+  <div class="menuButtons">
+   <button id="startBtn">▶ START ADVENTURE</button>
+   <button id="shopBtn">🐠 CHARACTERS</button>
+   <button id="levelsBtn">🗺 WORLDS</button>
+   <button id="soundBtn">🔊 SOUND: ON</button>
+  </div>
+  <p class="small">Dodge, jump, slide and collect coins. Use ← → ↑ ↓ or the on-screen buttons.</p>
+ </div>
+</section>
+<section id="shop" class="screen"><div class="panel">
+ <h2>🐚 CHARACTER DOCK</h2><p class="small">Pick your cove-running companion.</p>
+ <div class="coins">🪙 <span class="bank2">0</span> COINS</div>
+ <div class="cards" id="characterCards"></div>
+ <button class="backHome">← BACK</button>
+</div></section>
+<section id="levels" class="screen"><div class="panel">
+ <h2>🌊 CHOOSE YOUR WORLD</h2><div class="cards" id="worldCards"></div>
+ <button class="backHome">← BACK</button>
+</div></section>
+<section id="ready" class="screen"><div class="panel">
+ <h2>GET READY, DIVER!</h2><div id="readyText" class="tag"></div>
+ <p class="small">Three lanes. Endless surprises. Don't let the Phantom Skipper catch you.</p>
+ <button id="goBtn">▶ LET'S GO!</button> <button class="backHome">← BACK</button>
+</div></section>
+<section id="pause" class="screen"><div class="panel"><h2>⏸ PAUSED</h2><p class="tag">Catch your breath.</p><button id="resumeBtn">CONTINUE</button> <button id="quitBtn">QUIT RUN</button></div></section>
+<section id="over" class="screen"><div class="panel"><h2 id="overTitle">RUN OVER!</h2><p class="tag" id="overStats"></p><button id="againBtn">↻ RUN AGAIN</button> <button class="backHome">MAIN MENU</button></div></section>
+
+<script>
+(() => {
+"use strict";
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
+const $=id=>document.getElementById(id);
+let W=innerWidth,H=innerHeight,DPR=Math.min(devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener("resize",resize);resize();
+
+const worlds=[
+ {name:"Coral Cove",desc:"The colourful streets",sky:"#1bbbd3",sea:"#087aa2",sand:"#eacb7e",accent:"#ff9b55",icon:"🏝️"},
+ {name:"Jelly Garden",desc:"A glowing jellyfish meadow",sky:"#35a9c7",sea:"#315e9b",sand:"#b9a5d8",accent:"#ec8ad4",icon:"🪼"},
+ {name:"Sunken Ruins",desc:"Ancient arches and bubbles",sky:"#167b91",sea:"#174c72",sand:"#c6ad79",accent:"#e6c66c",icon:"🏛️"}
+];
+const heroes=[
+ {name:"Pip",emoji:"🐡",price:0,ability:"Balanced runner",color:"#ffb52e"},
+ {name:"Bubbles",emoji:"🪼",price:120,ability:"A little extra jump time",color:"#df8fe9"},
+ {name:"Shelly",emoji:"🐢",price:250,ability:"Longer slide",color:"#54c58b"},
+ {name:"Crumbs",emoji:"🦀",price:400,ability:"Bonus coins",color:"#f17a59"}
+];
+let bank=Number(localStorage.coralCoveCoins||0),owned=JSON.parse(localStorage.coralCoveOwned||'["Pip"]');
+let selectedHero=localStorage.coralCoveHero||"Pip",selectedWorld=0,sound=true;
+let state="menu",lane=1,jump=0,slide=0,score=0,runCoins=0,distance=0,speed=360,spawn=0,objects=[],particles=[],last=0,elapsed=0,shake=0,invuln=0;
+let best=Number(localStorage.coralCoveBest||0),audioCtx=null;
+const hero=()=>heroes.find(h=>h.name===selectedHero)||heroes[0];
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));if(id)$(id).classList.add("active")}
+function updateBank(){$("bank").textContent=bank;document.querySelectorAll(".bank2").forEach(e=>e.textContent=bank)}
+function beep(freq=440,dur=.08,type="sine"){if(!sound)return;try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.045,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur)}catch(e){}}
+function buildShop(){
+ $("characterCards").innerHTML="";
+ heroes.forEach(h=>{let ownedNow=owned.includes(h.name),card=document.createElement("div");card.className="card";
+ card.innerHTML=`<div class="emoji">${h.emoji}</div><h3>${h.name}</h3><p>${h.ability}</p><button>${selectedHero===h.name?"SELECTED":ownedNow?"SELECT":`🪙 ${h.price}`}</button>`;
+ let b=card.querySelector("button");b.onclick=()=>{if(!owned.includes(h.name)){if(bank<h.price){b.textContent="NEED MORE COINS";beep(150,.15,"square");return}bank-=h.price;owned.push(h.name);localStorage.coralCoveCoins=bank;localStorage.coralCoveOwned=JSON.stringify(owned)}selectedHero=h.name;localStorage.coralCoveHero=selectedHero;buildShop();updateBank();beep(650)};$("characterCards").appendChild(card)});
+}
+function buildWorlds(){$("worldCards").innerHTML="";worlds.forEach((w,i)=>{let c=document.createElement("div");c.className="card";c.innerHTML=`<div class="emoji">${w.icon}</div><h3>${w.name}</h3><p>${w.desc}</p><button>${selectedWorld===i?"SELECTED":"CHOOSE WORLD"}</button>`;c.querySelector("button").onclick=()=>{selectedWorld=i;buildWorlds();beep(550)};$("worldCards").appendChild(c)})}
+updateBank();buildShop();buildWorlds();
+$("shopBtn").onclick=()=>{buildShop();show("shop")};$("levelsBtn").onclick=()=>{buildWorlds();show("levels")};
+$("startBtn").onclick=()=>{ $("readyText").textContent=`${hero().emoji} ${hero().name} • ${worlds[selectedWorld].name}`;show("ready")};
+$("soundBtn").onclick=()=>{sound=!sound;$("soundBtn").textContent=sound?"🔊 SOUND: ON":"🔇 SOUND: OFF";beep(520)};
+document.querySelectorAll(".backHome").forEach(b=>b.onclick=()=>{state="menu";show("home");$("hud").style.display="none";$("touchControls").style.display="none"});
+$("goBtn").onclick=startRun;$("againBtn").onclick=startRun;
+$("pauseBtn").onclick=pauseRun;$("resumeBtn").onclick=()=>{state="run";show(null);last=performance.now()};
+$("quitBtn").onclick=()=>{finishRun(false);state="menu";show("home");$("hud").style.display="none";$("touchControls").style.display="none"};
+
+function startRun(){lane=1;jump=0;slide=0;score=0;runCoins=0;distance=0;speed=360;spawn=.6;objects=[];particles=[];elapsed=0;shake=0;invuln=0;state="run";show(null);$("hud").style.display="flex";$("touchControls").style.display="flex";$("score").textContent="0";$("runCoins").textContent="0";last=performance.now();beep(660,.12);countdown()}
+function countdown(){let n=3;$("toast").style.display="block";$("toast").textContent="3";let t=setInterval(()=>{if(state!=="run"){clearInterval(t);$("toast").style.display="none";return}n--;if(n>0)$("toast").textContent=n;else{$("toast").textContent="GO!";beep(880,.1);setTimeout(()=>$("toast").style.display="none",500);clearInterval(t)}},550)}
+function pauseRun(){if(state!=="run")return;state="pause";show("pause");$("toast").style.display="none"}
+function finishRun(caught=true){if(state!=="run"&&state!=="pause")return;state="over";bank+=runCoins;localStorage.coralCoveCoins=bank;best=Math.max(best,score);localStorage.coralCoveBest=best;updateBank();$("hud").style.display="none";$("touchControls").style.display="none";$("overTitle").textContent=caught?"THE PHANTOM CAUGHT UP!":"RUN ENDED";$("overStats").textContent=`Score: ${score}   •   Coins collected: ${runCoins}   •   Best: ${best}`;show("over");beep(180,.25,"sawtooth")}
+function act(a){if(state!=="run")return;if(a==="left")lane=Math.max(0,lane-1);if(a==="right")lane=Math.min(2,lane+1);if(a==="jump"&&jump<=0&&slide<=0){jump=1;beep(520,.07)}if(a==="slide"&&jump<=0){slide=.75;beep(240,.08)}}
+addEventListener("keydown",e=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"," ","a","d","w","s"].includes(e.key)){e.preventDefault();if(e.key==="ArrowLeft"||e.key==="a")act("left");if(e.key==="ArrowRight"||e.key==="d")act("right");if(e.key==="ArrowUp"||e.key==="w"||e.key===" ")act("jump");if(e.key==="ArrowDown"||e.key==="s")act("slide")}if(e.key==="Escape")state==="run"?pauseRun():state==="pause"?$("resumeBtn").click():null});
+document.querySelectorAll("[data-act]").forEach(b=>{b.addEventListener("pointerdown",e=>{e.preventDefault();act(b.dataset.act)})});
+let pointer=null;canvas.addEventListener("pointerdown",e=>{pointer={x:e.clientX,y:e.clientY}});canvas.addEventListener("pointerup",e=>{if(!pointer)return;let dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;if(Math.max(Math.abs(dx),Math.abs(dy))>25){if(Math.abs(dx)>Math.abs(dy))act(dx>0?"right":"left");else act(dy<0?"jump":"slide")}pointer=null});
+
+function laneX(l,p=1){let horizon=H*.39,base=H*.86;let spread=(W*.10+(W*.23-W*.10)*p);return W/2+(l-1)*spread}
+function addObject(type,l){objects.push({type,lane:l,z:0,hit:false,phase:Math.random()*6})}
+function spawnObjects(){let l=Math.floor(Math.random()*3),r=Math.random();if(r<.48){addObject("coin",l);if(Math.random()<.45)addObject("coin",Math.max(0,Math.min(2,l+(Math.random()<.5?-1:1))))}else addObject(r<.72?"jelly":r<.88?"rock":"arch",l)}
+function drawBackground(){
+ const world=worlds[selectedWorld],horizon=H*.40;
+ let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,world.sky);g.addColorStop(.48,world.sea);g.addColorStop(1,"#063d62");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // sun rays
+ ctx.save();ctx.globalAlpha=.12;for(let i=0;i<8;i++){let x=(i*W/7+Math.sin(elapsed*.5+i)*22);ctx.fillStyle="#e9ffff";ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+28,0);ctx.lineTo(x+160,horizon);ctx.lineTo(x+75,horizon);ctx.fill()}ctx.restore();
+ // distant skyline and towers
+ for(let i=0;i<13;i++){let bw=W*.045+(i%3)*W*.012,bh=H*(.09+(i%4)*.025),x=i*W/12-bw/2,y=horizon-bh;ctx.fillStyle=i%2?"#17647b":"#235a75";ctx.fillRect(x,y,bw,bh);ctx.fillStyle="#a3ecdf";for(let j=0;j<2;j++)ctx.fillRect(x+bw*(.2+j*.45),y+bh*.28,bw*.15,bh*.18)}
+ // seabed
+ ctx.fillStyle=world.sand;ctx.fillRect(0,horizon,W,H-horizon);
+ // left coral castle / right shell house
+ drawHouse(W*.12,horizon-H*.13,.78);drawHouse(W*.86,horizon-H*.12,1.0);
+ drawCoral(W*.035,H*.83,1);drawCoral(W*.965,H*.82,-1);
+ // path perspective
+ ctx.beginPath();ctx.moveTo(W*.39,horizon);ctx.lineTo(W*.61,horizon);ctx.lineTo(W*.98,H);ctx.lineTo(W*.02,H);ctx.closePath();let pg=ctx.createLinearGradient(0,horizon,0,H);pg.addColorStop(0,"#f5dfa2");pg.addColorStop(1,"#c58e50");ctx.fillStyle=pg;ctx.fill();
+ ctx.strokeStyle="#fff0bf";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(W*.39,horizon);ctx.lineTo(W*.02,H);ctx.moveTo(W*.61,horizon);ctx.lineTo(W*.98,H);ctx.stroke();
+ for(let l=0;l<2;l++){for(let i=0;i<9;i++){let p=((i/9+elapsed*.65)%1),y=horizon+p*(H-horizon),x=W/2+(l===0?-1:1)*p*W*.145;ctx.fillStyle="#fff0c9aa";ctx.fillRect(x-2-p*2,y,4+p*4,7+p*20)}}
+ // distant landmarks
+ ctx.font=`${Math.max(25,W*.045)}px serif`;ctx.fillText("🐚",W*.43,horizon-H*.04);ctx.fillText("🏝️",W*.66,horizon-H*.04);
+ // floating bubbles
+ for(let i=0;i<24;i++){let x=(i*79+Math.sin(elapsed*.7+i)*13)%W,y=(H*.08+(i*53+elapsed*18)% (H*.65));ctx.strokeStyle="#d8ffff75";ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,2+i%4,0,Math.PI*2);ctx.stroke()}
+ // phantom ship pursuing in distance
+ drawShip(W*(.72-Math.min(distance/12000,.13)),H*.15+Math.sin(elapsed*2)*5,Math.min(1,distance/2500));
+}
+function drawHouse(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle="#efaa4f";ctx.strokeStyle="#814c35";ctx.lineWidth=4;ctx.fillRect(-30,-5,60,55);ctx.strokeRect(-30,-5,60,55);ctx.fillStyle="#f7dca0";ctx.beginPath();ctx.moveTo(-38,-5);ctx.lineTo(-25,-27);ctx.lineTo(25,-27);ctx.lineTo(38,-5);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle="#82eaff";ctx.fillRect(-20,8,13,15);ctx.fillRect(8,8,13,15);ctx.fillStyle="#78452d";ctx.fillRect(-5,22,12,28);ctx.restore()}
+function drawCoral(x,y,dir){ctx.save();ctx.translate(x,y);ctx.scale(dir,1);for(let i=0;i<4;i++){ctx.strokeStyle=["#f07b79","#ffb24c","#54bf91","#bd83d9"][i];ctx.lineWidth=7;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(18+i*4,-25,8+i*13,-55-i*5);ctx.stroke();ctx.beginPath();ctx.moveTo(8+i*13,-35-i*4);ctx.lineTo(25+i*12,-48-i*5);ctx.stroke()}ctx.restore()}
+function drawShip(x,y,near){ctx.save();ctx.translate(x,y);ctx.scale(.8+near*.25,.8+near*.25);ctx.fillStyle="#27384b";ctx.strokeStyle="#10283c";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-55,12);ctx.quadraticCurveTo(0,48,58,12);ctx.lineTo(42,30);ctx.lineTo(-43,30);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle="#6e4a35";ctx.fillRect(-3,-52,6,70);ctx.fillStyle="#e8edcf";ctx.beginPath();ctx.moveTo(0,-48);ctx.lineTo(-35,6);ctx.lineTo(0,12);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(3,-39);ctx.lineTo(35,6);ctx.lineTo(3,12);ctx.closePath();ctx.fill();ctx.fillStyle="#83e4d9";ctx.font="20px serif";ctx.fillText("☠", -11, 25);ctx.restore()}
+function drawHero(){
+ let x=laneX(lane,1),ground=H*.83-jump*H*.25,bob=Math.sin(elapsed*13)*3;
+ ctx.save();ctx.translate(x,ground+bob);if(slide>0)ctx.scale(1.25,.58);
+ // shadow
+ ctx.fillStyle="#533b2777";ctx.beginPath();ctx.ellipse(0,7,34,9,0,0,Math.PI*2);ctx.fill();
+ const h=hero();
+ if(h.name==="Pip"){
+   // original pufferfish adventurer
+   ctx.fillStyle="#f5a72f";ctx.strokeStyle="#9b5c27";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-42,34,0,Math.PI*2);ctx.fill();ctx.stroke();
+   for(let i=0;i<12;i++){let a=i*Math.PI/6;ctx.strokeStyle="#ffd36b";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(Math.cos(a)*29,-42+Math.sin(a)*29);ctx.lineTo(Math.cos(a)*43,-42+Math.sin(a)*43);ctx.stroke()}
+   ctx.fillStyle="white";ctx.beginPath();ctx.arc(-12,-49,10,0,7);ctx.arc(12,-49,10,0,7);ctx.fill();ctx.fillStyle="#234b69";ctx.beginPath();ctx.arc(-10,-48,4,0,7);ctx.arc(14,-48,4,0,7);ctx.fill();ctx.strokeStyle="#793e29";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-34,10,.15,Math.PI-.15);ctx.stroke();
+ }else{
+   ctx.font="66px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(h.emoji,0,-42);
+ }
+ // tiny flippers / sneakers
+ ctx.strokeStyle="#f2c65d";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-13,-17);ctx.lineTo(-16,0);ctx.moveTo(13,-17);ctx.lineTo(16,0);ctx.stroke();
+ ctx.fillStyle="#563c39";ctx.beginPath();ctx.ellipse(-21,3,13,7,-.2,0,7);ctx.ellipse(21,3,13,7,.2,0,7);ctx.fill();
+ ctx.restore();
+}
+function drawObjects(dt){
+ objects.forEach(o=>{let p=o.z, y=H*.40+p*H*.48, x=laneX(o.lane,p),scale=.28+p*1.2;ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ if(o.type==="coin"){ctx.fillStyle="#ffd33d";ctx.strokeStyle="#a66a1c";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,13,18,0,0,7);ctx.fill();ctx.stroke();ctx.fillStyle="#fff2a5";ctx.font="bold 19px Arial";ctx.textAlign="center";ctx.fillText("★",0,7)}
+ if(o.type==="jelly"){ctx.fillStyle="#dc83d9";ctx.strokeStyle="#8a4b9d";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-5,18,Math.PI,0);ctx.lineTo(18,5);ctx.quadraticCurveTo(10,0,6,9);ctx.quadraticCurveTo(0,0,-5,10);ctx.quadraticCurveTo(-12,0,-18,7);ctx.closePath();ctx.fill();ctx.stroke();ctx.strokeStyle="#ffd3f3";ctx.lineWidth=3;for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(i*9,8);ctx.lineTo(i*12,25);ctx.stroke()}}
+ if(o.type==="rock"){ctx.fillStyle="#8d7c70";ctx.strokeStyle="#544d4b";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-21,15);ctx.lineTo(-18,-8);ctx.lineTo(-5,-20);ctx.lineTo(16,-15);ctx.lineTo(23,15);ctx.closePath();ctx.fill();ctx.stroke()}
+ if(o.type==="arch"){ctx.fillStyle="#c28c48";ctx.strokeStyle="#79502e";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-25,20);ctx.lineTo(-25,-8);ctx.quadraticCurveTo(0,-48,25,-8);ctx.lineTo(25,20);ctx.stroke()}
+ ctx.restore()});
+}
+function update(dt){
+ elapsed+=dt;distance+=speed*dt/12;speed=Math.min(650,360+distance*.09);score=Math.floor(distance/2);spawn-=dt;
+ if(spawn<=0){spawn=Math.max(.48,1.05-distance/1800);spawnObjects()}
+ if(jump>0)jump=Math.max(0,jump-dt*1.8);
+ if(slide>0)slide=Math.max(0,slide-dt);
+ if(invuln>0)invuln-=dt;
+ objects.forEach(o=>{o.z+=dt*(.35+speed/1100);if(o.z>.83&&!o.hit&&o.lane===lane){if(o.type==="coin"){o.hit=true;runCoins+=hero().name==="Crumbs"?2:1;$("runCoins").textContent=runCoins;beep(760,.05)}else{let safe=(o.type==="jelly"&&jump>.15)||(o.type==="arch"&&slide>.1);if(!safe&&invuln<=0){o.hit=true;finishRun(true)}else if(safe){o.hit=true;score+=20;beep(600,.05)}}}});
+ objects=objects.filter(o=>o.z<1.15&&!o.hit);$("score").textContent=score;$("distance").textContent=`DISTANCE ${Math.floor(distance)} m`;
+}
+function render(dt){
+ drawBackground();
+ // path decorations on horizon and road objects
+ drawObjects(dt);drawHero();
+ // running sparkle trail
+ if(state==="run"&&Math.random()<.3){particles.push({x:laneX(lane)+(Math.random()-.5)*35,y:H*.82,v:25+Math.random()*45,a:1})}
+ particles.forEach(p=>{p.y+=p.v*dt;p.a-=dt*1.2;ctx.globalAlpha=Math.max(0,p.a);ctx.fillStyle="#fff2a6";ctx.beginPath();ctx.arc(p.x,p.y,2,0,7);ctx.fill();ctx.globalAlpha=1});particles=particles.filter(p=>p.a>0);
+}
+function loop(now){let dt=Math.min(.035,(now-last)/1000||0);last=now;if(state==="run")update(dt);render(dt);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
